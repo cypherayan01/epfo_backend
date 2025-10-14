@@ -34,12 +34,19 @@ public class User implements UserDetails {
 	@Enumerated(EnumType.STRING)
 	private AuthProvider authProvider = AuthProvider.LOCAL; // default provider is LOCAL
 	private String providerId; // external provider user ID
+	
+	// --- MFA fields ---
+    private Boolean mfaEnabled = false;
+    private String mfaSecret;
+
 
 	public User() {
 	}
 
+
+
 	public User(String userId, String name, String email, String password, String about, AuthProvider authProvider,
-			String providerId) {
+			String providerId, Boolean mfaEnabled, String mfaSecret) {
 		super();
 		this.userId = userId;
 		this.name = name;
@@ -48,7 +55,11 @@ public class User implements UserDetails {
 		this.about = about;
 		this.authProvider = authProvider;
 		this.providerId = providerId;
+		this.mfaEnabled = mfaEnabled;
+		this.mfaSecret = mfaSecret;
 	}
+
+
 
 
 
@@ -140,4 +151,30 @@ public class User implements UserDetails {
 	public boolean isEnabled() {
 		return true;
 	}
+
+
+
+	public Boolean getMfaEnabled() {
+		return mfaEnabled;
+	}
+
+
+
+	public void setMfaEnabled(Boolean mfaEnabled) {
+		this.mfaEnabled = mfaEnabled;
+	}
+
+
+
+	public String getMfaSecret() {
+		return mfaSecret;
+	}
+
+
+
+	public void setMfaSecret(String mfaSecret) {
+		this.mfaSecret = mfaSecret;
+	}
+	
+	
 }

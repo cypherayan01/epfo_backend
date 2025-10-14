@@ -38,9 +38,12 @@ import com.google.api.client.json.jackson2.JacksonFactory;
 import com.login.auth.entity.ForgetPasswordRequest;
 import com.login.auth.entity.JwtRequest;
 import com.login.auth.entity.JwtResponse;
+import com.login.auth.entity.LoginResponseExtended;
 import com.login.auth.entity.User;
+import com.login.auth.entity.VerifyMfaRequest;
 import com.login.auth.security.JwtHelper;
 import com.login.auth.service.EmailService;
+import com.login.auth.service.MfaService;
 import com.login.auth.service.OtpService;
 import com.login.auth.service.UserService;
 import com.login.auth.utils.AuthProvider;
@@ -69,19 +72,39 @@ public class AuthController {
 
 	@Autowired
 	private EmailService emailService;
+	
+	@Autowired
+	private MfaService mfaService;
 
 	private Logger logger = LoggerFactory.getLogger(AuthController.class);
 
 	String CLIENT_ID = "81327064303-09319gg2usdfb6lhsi51s6pnma6ruj1d.apps.googleusercontent.com";
 
 	@PostMapping("/login")
-	public ResponseEntity<JwtResponse> login(@RequestBody JwtRequest request) {
-		this.doAuthenticate(request.getEmail(), request.getPassword());
-		UserDetails userDetails = userDetailsService.loadUserByUsername(request.getEmail());
-		String token = this.helper.generateToken(userDetails);
-		JwtResponse response = JwtResponse.builder().token(token).build();
-		return new ResponseEntity<>(response, HttpStatus.OK);
+	public ResponseEntity<?> login(@RequestBody JwtRequest request) {
+	    this.doAuthenticate(request.getEmail(), request.getPassword());
+	    User user = (User) userDetailsService.loadUserByUsername(request.getEmail());
+
+	    if (user.getMfaEnabled() != null && user.getMfaEnabled()) {
+	        // user has MFA enabled -> create and return a temporary token and mfaRequired flag
+	        String tempToken = mfaService.generateTempToken(user.getEmail(), 5); // 5 minutes validity
+	        LoginResponseExtended resp = new LoginResponseExtended();
+	        resp.setMfaRequired(true);
+	        resp.setTempToken(tempToken);
+	        resp.setMessage("MFA required");
+	        return ResponseEntity.status(HttpStatus.OK).body(resp);
+	    } else {
+	        // normal behavior - non-MFA user (unchanged)
+	        UserDetails userDetails = userDetailsService.loadUserByUsername(request.getEmail());
+	        String token = this.helper.generateToken(userDetails);
+	        JwtResponse response = JwtResponse.builder()
+	                .token(token)
+	                .mfaEnabled(user.getMfaEnabled()) // will be false here
+	                .build();
+	        return new ResponseEntity<>(response, HttpStatus.OK);
+	    }
 	}
+
 
 	private void doAuthenticate(String email, String password) {
 		UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(email, password);
@@ -194,4 +217,31 @@ public class AuthController {
 			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
 		}
 	}
+	
+	
+	@PostMapping("/verify-mfa")
+	public ResponseEntity<JwtResponse> verifyMfa(@RequestBody VerifyMfaRequest request) {
+	    // validate temp token and then the TOTP code
+	    Optional<User> optUser = userService.findByEmail(request.getEmail());
+	    if (optUser.isEmpty()) {
+	        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+	    }
+	    User user = optUser.get();
+
+	    boolean tokenValid = mfaService.validateAndConsumeTempToken(request.getTempToken(), request.getEmail());
+	    if (!tokenValid) {
+	        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+	    }
+
+	    boolean ok = mfaService.verifyCode(user.getMfaSecret(), request.getCode());
+	    if (!ok) {
+	        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+	    }
+
+	    UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
+	    String token = helper.generateToken(userDetails);
+	    return ResponseEntity.ok(JwtResponse.builder().token(token).mfaEnabled(true).build());
+	}
+
+	
 }

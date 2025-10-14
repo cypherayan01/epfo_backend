@@ -46,7 +46,7 @@ public class SecurityConfig {
 		http.csrf(csrf -> csrf.disable()).cors(cors -> {
 		}).authorizeHttpRequests(auth -> auth.requestMatchers("/test").authenticated()
 				.requestMatchers("/auth/login", "/auth/create-user", "/auth/forget-password",
-						"/auth/forget-password/**", "/auth/forget-password/verify-otp/**")
+						"/auth/forget-password/**", "/auth/forget-password/verify-otp/**", "/auth/mfa/**", "/auth/verify-mfa")
 				.permitAll().requestMatchers("/oauth2/**", "/login/oauth2/**", "/auth/google-login").permitAll()
 				.anyRequest().authenticated()).exceptionHandling(ex -> ex.authenticationEntryPoint(point))
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

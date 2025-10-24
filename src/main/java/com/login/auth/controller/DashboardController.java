@@ -11,8 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.login.auth.dto.AgeWiseEnrollmentDTO;
 import com.login.auth.dto.GenderWiseEnrollmentDTO;
+import com.login.auth.dto.IndustryWiseNewReJoineeUANDTO;
 import com.login.auth.dto.IndustryWiseUANDTO;
 import com.login.auth.dto.MapDTO;
+import com.login.auth.dto.PartBSchemeDto;
 import com.login.auth.service.DashboardService;
 
 @RestController
@@ -51,7 +53,7 @@ public class DashboardController {
     
   //industry wise un generation
     @GetMapping("/industry-wise")
-    public List<IndustryWiseUANDTO> getIndustryWiseUAN(
+    public List<IndustryWiseNewReJoineeUANDTO> getIndustryWiseUAN(
             @RequestParam(required = false) String stateId,
             @RequestParam(required = false) String distId,
             @RequestParam(required = false) Long sectorId,
@@ -236,6 +238,19 @@ public class DashboardController {
             Principal principal) {
     	    	
         return dashboardService.getTotalEmpUnderScheme(stateId,distId,sectorId,ageGroupId,genderId);
+    }
+    
+  //part-b-district-details
+    @GetMapping("/part-b-district-details")
+    public List<PartBSchemeDto> getPartBDistrictDetails(
+            @RequestParam(required = true) String stateId,
+            @RequestParam(required = true) String distId,
+            @RequestParam(required = false) Long sectorId,
+            @RequestParam(required = false) Long ageGroupId,
+            @RequestParam(required = false) Long genderId,
+            Principal principal) {
+    	    	
+        return dashboardService.getPartBDistrictDetails(stateId,distId,sectorId,ageGroupId,genderId);
     }
 	
 }

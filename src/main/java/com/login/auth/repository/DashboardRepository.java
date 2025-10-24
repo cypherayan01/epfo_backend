@@ -2,8 +2,10 @@ package com.login.auth.repository;
 
 import com.login.auth.dto.AgeWiseEnrollmentDTO;
 import com.login.auth.dto.GenderWiseEnrollmentDTO;
+import com.login.auth.dto.IndustryWiseNewReJoineeUANDTO;
 import com.login.auth.dto.IndustryWiseUANDTO;
 import com.login.auth.dto.MapDTO;
+import com.login.auth.dto.PartBSchemeDto;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -115,11 +117,11 @@ public class DashboardRepository {
 
 	    }
 	 
-	 public List<IndustryWiseUANDTO> findIndustryWiseUanFiltered(
+	 public List<IndustryWiseNewReJoineeUANDTO> findIndustryWiseUanFiltered(
 	            String stateId, String distId, Long sectorId, Long ageGroupId, Long genderId) {
 
 		 StringBuilder sql = new StringBuilder("""
-				   SELECT  "INDUSTRY_DESC"  as INDUSTRY_DESC, SUM("TOTAL_NEW_EMPLOYEES") AS TOTAL_UANS,  ROUND(SUM("TOTAL_NEW_EMPLOYEES") * 100.0 / (SELECT SUM("TOTAL_NEW_EMPLOYEES") FROM public.pmvbry_part_b_scheme), 2) AS PERCENT_SHARE
+				   SELECT  "INDUSTRY_DESC"  as INDUSTRY_DESC, SUM("NEW_JOINEE") AS NEW_JOINEE,SUM("RE_JOINEE") AS RE_JOINEE,  ROUND(SUM("TOTAL_NEW_EMPLOYEES") * 100.0 / (SELECT SUM("TOTAL_NEW_EMPLOYEES") FROM public.pmvbry_part_b_scheme), 2) AS PERCENT_SHARE
 					FROM   public.pmvbry_part_b_scheme
 					WHERE "INDUSTRY_DESC" IS NOT NULL AND TRIM("INDUSTRY_DESC") <> ''
 				""");
@@ -152,10 +154,10 @@ public class DashboardRepository {
 			sql.append(" GROUP BY \"INDUSTRY_DESC\" ORDER BY PERCENT_SHARE desc limit 10  ");
 
 			return jdbcTemplate.query(sql.toString(), params.toArray(), (rs, rowNum) ->
-			    new IndustryWiseUANDTO(
+			    new IndustryWiseNewReJoineeUANDTO(
 			        rs.getString("INDUSTRY_DESC"),
-			        rs.getLong("TOTAL_UANS"),
-			        rs.getDouble("PERCENT_SHARE")
+			        rs.getLong("NEW_JOINEE"),
+			        rs.getLong("RE_JOINEE")
 			    )
 			);
 
@@ -393,7 +395,7 @@ public class DashboardRepository {
 	            Long sectorId, Long ageGroupId, Long genderId) {
 
 		 StringBuilder sql = new StringBuilder("""
-				   select state_id as id,sum("TOTAL_NEW_EMPLOYEES") as value  from pmvbry_part_b_scheme ppbs where state_id is not null
+				   select state_id as label,sum("TOTAL_NEW_EMPLOYEES") as value  from pmvbry_part_b_scheme ppbs where state_id is not null
 				""");
 
 			List<Object> params = new ArrayList<>();
@@ -416,7 +418,7 @@ public class DashboardRepository {
 
 			return jdbcTemplate.query(sql.toString(), params.toArray(), (rs, rowNum) ->
 			    new MapDTO(
-			        rs.getString("id"),
+			        rs.getString("label"),
 			        rs.getLong("value")
 			    )
 			);
@@ -427,7 +429,7 @@ public class DashboardRepository {
 	            String stateId, String distId, Long sectorId, Long ageGroupId, Long genderId) {
 
 		 StringBuilder sql = new StringBuilder("""
-				   select district_id as id,sum("TOTAL_NEW_EMPLOYEES") as value  from pmvbry_part_b_scheme ppbs where district_id is not null
+				   select district_id as label,sum("TOTAL_NEW_EMPLOYEES") as value  from pmvbry_part_b_scheme ppbs where district_id is not null
 				""");
 
 			List<Object> params = new ArrayList<>();
@@ -457,7 +459,7 @@ public class DashboardRepository {
 
 			return jdbcTemplate.query(sql.toString(), params.toArray(), (rs, rowNum) ->
 			    new MapDTO(
-			        rs.getString("id"),
+			        rs.getString("label"),
 			        rs.getLong("value")
 			    )
 			);
@@ -469,7 +471,7 @@ public class DashboardRepository {
 	            Long sectorId, Long ageGroupId, Long genderId) {
 
 		 StringBuilder sql = new StringBuilder("""				  
-		 			select state_id as id, sum("PROBABLE_SCHEME_A_MEMS") as value from public.pmvbry_probable_scheme_part_a where state_id is not null
+		 			select state_id as label, sum("PROBABLE_SCHEME_A_MEMS") as value from public.pmvbry_probable_scheme_part_a where state_id is not null
 				""");
 
 			List<Object> params = new ArrayList<>();
@@ -492,7 +494,7 @@ public class DashboardRepository {
 
 			return jdbcTemplate.query(sql.toString(), params.toArray(), (rs, rowNum) ->
 			    new MapDTO(
-			        rs.getString("id"),
+			        rs.getString("label"),
 			        rs.getLong("value")
 			    )
 			);
@@ -503,7 +505,7 @@ public class DashboardRepository {
 	            String stateId, String distId, Long sectorId, Long ageGroupId, Long genderId) {
 
 		 StringBuilder sql = new StringBuilder("""
-		 		select district_id as id, sum("PROBABLE_SCHEME_A_MEMS") as value from public.pmvbry_probable_scheme_part_a where district_id is not null
+		 		select district_id as label, sum("PROBABLE_SCHEME_A_MEMS") as value from public.pmvbry_probable_scheme_part_a where district_id is not null
 				""");
 
 			List<Object> params = new ArrayList<>();
@@ -533,7 +535,7 @@ public class DashboardRepository {
 
 			return jdbcTemplate.query(sql.toString(), params.toArray(), (rs, rowNum) ->
 			    new MapDTO(
-			        rs.getString("id"),
+			        rs.getString("label"),
 			        rs.getLong("value")
 			    )
 			);
@@ -696,6 +698,53 @@ public class DashboardRepository {
 			}
 
 			return jdbcTemplate.queryForObject(sql.toString(), params.toArray(), Long.class);
+
+	    }
+	 
+	 public List<PartBSchemeDto> findPartBDistrictDetailsFiltered(
+	            String stateId, String distId, Long sectorId, Long ageGroupId, Long genderId) {
+
+		 StringBuilder sql = new StringBuilder("""
+				   select "INDUSTRY_DESC"  ,pincode,"PMVBRY_REG_STARTED","ECR_AUG" , "TOT_BASELINE_EMPS","NEW_JOINEE","RE_JOINEE" 
+		 			from public.pmvbry_part_b_scheme where state_id <> ''
+				""");
+
+			List<Object> params = new ArrayList<>();
+
+			if (stateId != null && stateId != "") {
+			    sql.append(" and state_id = ?");
+			    params.add(stateId);
+			}
+			if (distId != null && distId != "") {
+			    sql.append(" AND district_id = ?");
+			    params.add(distId);
+			}
+			if (sectorId != null && sectorId != 0) {
+			    sql.append(" AND sector_id = ?");
+			    params.add(sectorId);
+			}
+			if (ageGroupId != null && ageGroupId != 0) {
+			    sql.append(" AND age_group_id = ?");
+			    params.add(ageGroupId);
+			}
+			if (genderId != null && genderId != 0) {
+			    sql.append(" AND gender_id = ?");
+			    params.add(genderId);
+			}
+
+			
+
+			return jdbcTemplate.query(sql.toString(), params.toArray(), (rs, rowNum) ->
+			    new PartBSchemeDto(
+			        rs.getString("INDUSTRY_DESC"),
+			        rs.getString("pincode"),
+			        rs.getString("PMVBRY_REG_STARTED"),
+			        rs.getString("ECR_AUG"),
+			        rs.getLong("TOT_BASELINE_EMPS"),
+			        rs.getLong("NEW_JOINEE"),
+			        rs.getLong("RE_JOINEE")
+			    )
+			);
 
 	    }
 	}

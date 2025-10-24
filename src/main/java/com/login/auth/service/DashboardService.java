@@ -2,8 +2,10 @@ package com.login.auth.service;
 
 import com.login.auth.dto.AgeWiseEnrollmentDTO;
 import com.login.auth.dto.GenderWiseEnrollmentDTO;
+import com.login.auth.dto.IndustryWiseNewReJoineeUANDTO;
 import com.login.auth.dto.IndustryWiseUANDTO;
 import com.login.auth.dto.MapDTO;
+import com.login.auth.dto.PartBSchemeDto;
 import com.login.auth.repository.DashboardRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +27,7 @@ public class DashboardService {
         return dashboardRepository.findGenderWiseEnrollmentFiltered(stateId,distId,sectorId,ageGroupId,genderId);
     }
     
-    public List<IndustryWiseUANDTO> getIndustryWiseUAN(String stateId,String distId,Long sectorId,  Long ageGroupId, Long genderId) {
+    public List<IndustryWiseNewReJoineeUANDTO> getIndustryWiseUAN(String stateId,String distId,Long sectorId,  Long ageGroupId, Long genderId) {
         return dashboardRepository.findIndustryWiseUanFiltered(stateId,distId,sectorId,ageGroupId,genderId);
     }
     
@@ -85,5 +87,8 @@ public class DashboardService {
         return dashboardRepository.getTotalEmpUnderScheme(stateId,distId,sectorId,ageGroupId,genderId);
     }
     
+    public List<PartBSchemeDto> getPartBDistrictDetails(String stateId, String distId,Long sectorId, Long ageGroupId, Long genderId) {
+        return dashboardRepository.findPartBDistrictDetailsFiltered(stateId,distId,sectorId,ageGroupId,genderId);
+    }
     
 }
